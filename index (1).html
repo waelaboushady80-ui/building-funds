@@ -1,0 +1,801 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>صندوق صيانة العمارة</title>
+<meta name="theme-color" content="#0e6573">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+/* Layout: ledger-style single column. Header with month switcher, four summary tiles, tabbed tables (apartments by floor is the home view). */
+:root {
+  --bg: #f1f5f6;
+  --surface: #ffffff;
+  --ink: #13262b;
+  --muted: #566b71;
+  --line: #d6e0e2;
+  --soft: #e8f0f1;
+  --accent: #0e6573;
+  --accent-ink: #ffffff;
+  --accent-soft: #d8edf0;
+  --good: #17713f;
+  --good-bg: #dff3e7;
+  --warn: #8d5a00;
+  --warn-bg: #fcefcf;
+  --bad: #ad2a22;
+  --bad-bg: #fde5e2;
+  --idle: #5f7378;
+  --idle-bg: #e6eced;
+  --font-display: "Cairo", "Segoe UI", Tahoma, sans-serif;
+  --font-body: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e191c; --surface: #15262a; --ink: #e5eff1; --muted: #92a9af; --line: #28434a; --soft: #1c3338;
+    --accent: #55c1d1; --accent-ink: #052a30; --accent-soft: #17383e;
+    --good: #66d597; --good-bg: #12392a; --warn: #f1bb4f; --warn-bg: #3a2d0e; --bad: #ff8d83; --bad-bg: #40201d;
+    --idle: #9bb0b5; --idle-bg: #203a40;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e191c; --surface: #15262a; --ink: #e5eff1; --muted: #92a9af; --line: #28434a; --soft: #1c3338;
+  --accent: #55c1d1; --accent-ink: #052a30; --accent-soft: #17383e;
+  --good: #66d597; --good-bg: #12392a; --warn: #f1bb4f; --warn-bg: #3a2d0e; --bad: #ff8d83; --bad-bg: #40201d;
+  --idle: #9bb0b5; --idle-bg: #203a40;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6;
+  padding-block: 20px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+#app { max-width: 1040px; margin-inline: auto; direction: rtl; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dim { color: var(--muted); }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.top h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.5rem, 4.5vw, 2.1rem); line-height: 1.25; text-wrap: balance; }
+.top p { margin: 2px 0 0; color: var(--muted); font-size: .92rem; }
+.monthnav { display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 5px; }
+.monthnav .lbl { min-width: 8.5em; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; }
+.iconbtn { width: 38px; height: 38px; border-radius: 9px; border: 0; background: var(--soft); font-size: 1.3rem; line-height: 1; display: grid; place-items: center; }
+.iconbtn:hover { background: var(--accent-soft); }
+.linkbtn { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 6px 8px; border-radius: 8px; }
+.linkbtn:hover { background: var(--accent-soft); }
+
+/* notice */
+.notice { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); font-weight: 500; }
+.notice.info { background: var(--accent-soft); color: var(--accent); }
+.notice[hidden] { display: none; }
+
+/* tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+.tile .k { color: var(--muted); font-size: .86rem; font-weight: 500; }
+.tile .v { font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; line-height: 1.3; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tile .v small { font-size: .85rem; font-weight: 600; color: var(--muted); margin-inline-start: 4px; }
+.tile .s { color: var(--muted); font-size: .84rem; margin-top: 2px; }
+.tile.main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tile.main .k, .tile.main .s, .tile.main .v small { color: var(--accent-ink); opacity: .85; }
+.bar { height: 7px; border-radius: 99px; background: var(--soft); margin-top: 8px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--good); border-radius: 99px; }
+.t-bad .v { color: var(--bad); }
+
+/* tabs */
+.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.tabs button { flex: none; border: 0; background: none; padding: 10px 16px; font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; font-family: var(--font-display); font-size: 1rem; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.tabs button:hover { color: var(--ink); }
+section[hidden] { display: none; }
+
+/* toolbar */
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.toolbar .grow { flex: 1 1 200px; min-width: 0; }
+.search { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 5px 14px; font-size: .9rem; font-weight: 500; }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 16px; font-weight: 600; min-height: 38px; }
+.btn:hover { background: var(--soft); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--bad); border-color: var(--bad); background: transparent; }
+.btn.sm { padding: 4px 12px; min-height: 32px; font-size: .88rem; }
+.btn[disabled] { opacity: .55; cursor: default; }
+
+/* tables */
+.tablewrap { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; }
+table.grid { width: 100%; border-collapse: collapse; min-width: 700px; }
+.grid th, .grid td { padding: 9px 12px; text-align: start; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.grid thead th { background: var(--soft); font-weight: 600; font-size: .86rem; color: var(--muted); white-space: nowrap; }
+.grid tbody tr:last-child td, .grid tfoot td { border-bottom: 0; }
+.grid .c { text-align: center; font-variant-numeric: tabular-nums; }
+.grid tr.floor th { background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: .98rem; font-weight: 700; padding-block: 7px; }
+.grid tr.floor th span { font-family: var(--font-body); font-weight: 500; font-size: .84rem; margin-inline-start: 12px; opacity: .9; }
+.grid tfoot td { background: var(--soft); font-weight: 700; }
+.aptc b { font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; }
+.tag { display: inline-block; margin-inline-start: 8px; padding: 0 8px; border-radius: 6px; font-size: .75rem; font-weight: 600; background: var(--idle-bg); color: var(--idle); }
+.tag.unocc { background: var(--warn-bg); color: var(--warn); }
+.namec { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill { display: inline-block; padding: 1px 11px; border-radius: 99px; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+.pill.paid { background: var(--good-bg); color: var(--good); }
+.pill.partial { background: var(--warn-bg); color: var(--warn); }
+.pill.unpaid { background: var(--bad-bg); color: var(--bad); }
+.pill.exempt, .pill.na, .pill.future { background: var(--idle-bg); color: var(--idle); }
+.rem { display: block; font-size: .78rem; color: var(--muted); }
+.arr { color: var(--bad); font-weight: 600; }
+.acts { white-space: nowrap; text-align: end; }
+.acts .btn + .btn { margin-inline-start: 6px; }
+.empty { padding: 28px 16px; text-align: center; color: var(--muted); }
+
+/* year matrix */
+.ymatrix { min-width: 760px; }
+.ymatrix th.m { padding-inline: 2px; text-align: center; font-size: .78rem; }
+.ymatrix td.c { padding: 5px 2px; }
+.cell { display: inline-grid; place-items: center; min-width: 34px; height: 32px; border-radius: 8px; border: 0; font-weight: 700; font-size: .95rem; background: var(--idle-bg); color: var(--idle); }
+.cell.paid { background: var(--good-bg); color: var(--good); }
+.cell.partial { background: var(--warn-bg); color: var(--warn); }
+.cell.unpaid { background: var(--bad-bg); color: var(--bad); }
+.cell.dot { background: transparent; }
+button.cell:hover { outline: 2px solid var(--accent); }
+.ymatrix tfoot td { font-size: .72rem; padding-inline: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; font-size: .86rem; color: var(--muted); align-items: center; }
+.legend .cell { min-width: 26px; height: 24px; font-size: .8rem; margin-inline-end: 4px; }
+.yearnav { display: flex; align-items: center; gap: 8px; }
+.yearnav b { font-family: var(--font-display); font-size: 1.1rem; min-width: 3.5em; text-align: center; }
+
+/* settings */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.formgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 16px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-weight: 600; font-size: .9rem; }
+.field .hint { color: var(--muted); font-size: .8rem; }
+.field input, .field select, .field textarea { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); width: 100%; min-width: 0; }
+.field input[disabled] { opacity: .7; }
+h2.sec { font-family: var(--font-display); font-size: 1.15rem; margin: 0 0 12px; }
+.rates { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.rates li { background: var(--soft); border-radius: 10px; padding: 6px 12px; font-size: .88rem; }
+
+/* modal */
+.overlay { position: fixed; inset: 0; background: rgba(5, 20, 24, .55); display: grid; place-items: center; padding: 16px; z-index: 50; overflow-y: auto; }
+.sheet { background: var(--surface); width: min(480px, 100%); border-radius: 16px; padding: 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); max-height: 100%; overflow-y: auto; }
+.sheet h3 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; }
+.sheet .sub { margin: 2px 0 14px; color: var(--muted); font-size: .9rem; }
+.sheet .formgrid { grid-template-columns: 1fr 1fr; }
+.sheet .full { grid-column: 1 / -1; }
+.sheet .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.sheet .row .sp { flex: 1; }
+.err { color: var(--bad); font-weight: 600; margin: 10px 0 0; min-height: 1.2em; }
+@media (max-width: 480px) { .sheet .formgrid { grid-template-columns: 1fr; } .monthnav { width: 100%; justify-content: space-between; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div id="app" dir="rtl" lang="ar">
+  <header class="top">
+    <div>
+      <h1>صندوق صيانة العمارة</h1>
+      <p id="subtitle">٢٨ شقة · الدور الأرضي و٦ أدوار</p>
+    </div>
+    <div class="monthnav" role="group" aria-label="اختيار الشهر">
+      <button class="iconbtn" data-act="prev" aria-label="الشهر السابق">›</button>
+      <span class="lbl" id="monthLbl" aria-live="polite"></span>
+      <button class="iconbtn" data-act="next" aria-label="الشهر التالي">‹</button>
+      <button class="linkbtn" data-act="today" id="todayBtn">هذا الشهر</button>
+    </div>
+  </header>
+
+  <p class="notice" id="notice" hidden></p>
+  <section class="tiles" id="tiles" aria-label="ملخص الحساب"></section>
+
+  <nav class="tabs" role="tablist" aria-label="الأقسام">
+    <button role="tab" data-tab="apts" aria-selected="true">الشقق</button>
+    <button role="tab" data-tab="year" aria-selected="false">سجل السنة</button>
+    <button role="tab" data-tab="expenses" aria-selected="false">المصروفات</button>
+    <button role="tab" data-tab="summary" aria-selected="false">ملخص الحساب</button>
+    <button role="tab" data-tab="setup" aria-selected="false">الإعدادات</button>
+  </nav>
+
+  <section id="v-apts">
+    <div class="toolbar">
+      <div class="grow"><label class="sr" for="q">بحث برقم الشقة أو الاسم</label><input class="search" id="q" type="search" placeholder="ابحث برقم الشقة أو اسم الساكن" autocomplete="off"></div>
+      <div class="chips" id="chips" role="group" aria-label="تصفية الشقق"></div>
+    </div>
+    <div class="tablewrap" id="aptsBox"></div>
+  </section>
+
+  <section id="v-year" hidden>
+    <div class="toolbar">
+      <div class="yearnav"><button class="iconbtn" data-act="yprev" aria-label="السنة السابقة">›</button><b id="yearLbl"></b><button class="iconbtn" data-act="ynext" aria-label="السنة التالية">‹</button></div>
+    </div>
+    <p class="legend"><span><span class="cell paid">✓</span>مسدد</span><span><span class="cell partial">½</span>جزئي</span><span><span class="cell unpaid">✕</span>لم يسدد</span><span><span class="cell">–</span>معفاة</span><span><span class="cell dot">·</span>خارج الفترة</span></p>
+    <div class="tablewrap" id="yearBox"></div>
+  </section>
+
+  <section id="v-expenses" hidden>
+    <div class="toolbar">
+      <div class="field" style="flex:0 1 220px"><label for="expScope" class="sr">نطاق العرض</label><select id="expScope"><option value="month">مصروفات الشهر المعروض</option><option value="all">كل المصروفات</option></select></div>
+      <span class="grow"></span>
+      <button class="btn primary" data-act="addexp" id="addExpBtn" hidden>+ تسجيل مصروف</button>
+    </div>
+    <div class="tablewrap" id="expBox"></div>
+  </section>
+
+  <section id="v-summary" hidden>
+    <div class="tablewrap" id="sumBox"></div>
+  </section>
+
+  <section id="v-setup" hidden>
+    <div class="card" id="setBox"></div>
+  </section>
+</div>
+<div id="modalRoot"></div>
+
+
+<div id="bfBar" style="max-width:1040px;margin:28px auto 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);direction:rtl;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center">
+  <span class="dim" style="flex:1 1 260px;font-size:.9rem">البيانات محفوظة على هذا الجهاز وهذا المتصفح فقط. خذ نسخة احتياطية من وقت لآخر، واستخدمها لنقل البيانات إلى جهاز آخر.</span>
+  <button class="btn sm" id="bfExport" type="button">⬇ نسخة احتياطية</button>
+  <button class="btn sm" id="bfImport" type="button">⬆ استرجاع نسخة</button>
+  <input type="file" id="bfFile" accept="application/json,.json" hidden>
+</div>
+<script>
+/* Local storage engine: replaces the claude.ai database so the page works on any website (GitHub Pages, etc.). */
+(function () {
+  'use strict';
+  var KEY = 'building_fund_v1', mem = null, listeners = [];
+  function read() { try { var s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) {} return mem || {}; }
+  function write(d) { mem = d; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} notify(); }
+  function notify() { listeners.slice().forEach(function (f) { try { f(); } catch (e) {} }); }
+  window.addEventListener('storage', function (e) { if (e.key === KEY) notify(); });
+  function uid() { return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function copy(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
+  function colSnap(c) {
+    var d = read()[c] || {};
+    return { docs: Object.keys(d).map(function (id) { return { id: id, data: function () { return copy(d[id]); } }; }), metadata: { fromCache: false } };
+  }
+  function docSnap(c, id) {
+    var d = (read()[c] || {})[id];
+    return { exists: d !== undefined, id: id, data: function () { return copy(d); }, metadata: { fromCache: false } };
+  }
+  function onSnap(get) {
+    return function (cb) {
+      var f = function () { cb(get()); };
+      listeners.push(f); setTimeout(f, 0);
+      return function () { var i = listeners.indexOf(f); if (i >= 0) listeners.splice(i, 1); };
+    };
+  }
+  function setDoc(c, id, v) { var d = read(); d[c] = d[c] || {}; d[c][id] = copy(v); write(d); }
+  function delDoc(c, id) { var d = read(); if (d[c]) { delete d[c][id]; write(d); } }
+  function mkDoc(c, id) {
+    return {
+      id: id,
+      set: async function (v) { setDoc(c, id, v); },
+      delete: async function () { delDoc(c, id); },
+      onSnapshot: onSnap(function () { return docSnap(c, id); })
+    };
+  }
+  var db = {
+    collection: function (c) {
+      return {
+        onSnapshot: onSnap(function () { return colSnap(c); }),
+        add: async function (v) { var id = uid(); setDoc(c, id, v); return { id: id }; },
+        doc: function (id) { return mkDoc(c, id); }
+      };
+    },
+    doc: function (p) { var i = p.indexOf('/'); return mkDoc(p.slice(0, i), p.slice(i + 1)); }
+  };
+  window.claude = {
+    use: async function (n) {
+      if (n === 'db') return db;
+      if (n === 'user') return { canEdit: async function () { return true; } };
+      return null;
+    }
+  };
+
+  /* backup / restore */
+  var ex = document.getElementById('bfExport'), im = document.getElementById('bfImport'), fi = document.getElementById('bfFile');
+  if (ex) ex.addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(read(), null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'building-fund-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+  if (im && fi) {
+    im.addEventListener('click', function () { fi.click(); });
+    fi.addEventListener('change', function () {
+      var f = fi.files && fi.files[0]; if (!f) return;
+      var r = new FileReader();
+      r.onload = function () {
+        try {
+          var d = JSON.parse(r.result);
+          if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('bad');
+          if (confirm('سيتم استبدال كل البيانات الحالية بالنسخة الاحتياطية. هل تريد المتابعة؟')) write(d);
+        } catch (e) { alert('الملف غير صالح.'); }
+        fi.value = '';
+      };
+      r.readAsText(f);
+    });
+  }
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- constants ---------- */
+  var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  var MSHORT = ['ينا','فبر','مار','أبر','مايو','يون','يول','أغس','سبت','أكت','نوف','ديس'];
+  var FLOORS = ['الدور الأرضي','الدور الأول','الدور الثاني','الدور الثالث','الدور الرابع','الدور الخامس','الدور السادس'];
+  var CATS = ['نظافة','كهرباء','مياه','مصعد','حارس','إصلاحات وسباكة','أخرى'];
+  var STAT = { resident: 'مقيمة', unocc: 'غير مقيمة', exempt: 'معفاة' };
+  var EXEMPT = [4];
+  var UNOCC = [21, 34, 43, 51, 53];
+  var DEF = { opening: 0, start: '2026-12', rateLow: 100, rateHigh: 150, rateUnocc: 50, building: '' };
+  var TABS = ['apts', 'year', 'expenses', 'summary', 'setup'];
+
+  var APTS = [];
+  for (var f = 0; f <= 6; f++) {
+    for (var i = 1; i <= 4; i++) {
+      var n = f === 0 ? i : f * 10 + i;
+      APTS.push({ n: String(n), floor: f, def: EXEMPT.indexOf(n) >= 0 ? 'exempt' : (UNOCC.indexOf(n) >= 0 ? 'unocc' : 'resident') });
+    }
+  }
+
+  var NF = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 });
+  var NG = new Intl.NumberFormat('ar-EG', { useGrouping: false });
+  function fmt(n) { return NF.format(Math.round((+n || 0) * 100) / 100); }
+  function num(n) { return NG.format(+n); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function digits(s) { return String(s == null ? '' : s).replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/[۰-۹]/g, function (d) { return d.charCodeAt(0) - 1776; }); }
+  function toNum(s) { var v = parseFloat(digits(s).replace(/٫/g, '.').replace(/[٬,،\s]/g, '')); return isFinite(v) ? v : NaN; }
+
+  function ymOf(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+  function isoToday() { var d = new Date(); return ymOf(d) + '-' + String(d.getDate()).padStart(2, '0'); }
+  function addM(m, k) { var p = m.split('-'); var t = (+p[0]) * 12 + (+p[1] - 1) + k; return Math.floor(t / 12) + '-' + String(t % 12 + 1).padStart(2, '0'); }
+  function mLabel(m) { var p = m.split('-'); return MONTHS[+p[1] - 1] + ' ' + NG.format(+p[0]); }
+  function dLabel(iso) {
+    try { return new Intl.DateTimeFormat('ar-EG', { calendar: 'gregory', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso + 'T12:00:00')); }
+    catch (e) { return iso; }
+  }
+  var TODAY_YM = ymOf(new Date());
+
+  /* ---------- state ---------- */
+  var S = {
+    month: TODAY_YM, tab: 'apts', filter: 'all', q: '', expScope: 'month',
+    payments: new Map(), expenses: [], apts: new Map(), set: Object.assign({}, DEF),
+    db: null, canEdit: false, ready: false, slow: false, noDb: false
+  };
+
+  /* ---------- domain ---------- */
+  function statusOf(a) { var x = S.apts.get(a.n); return (x && x.status) || a.def; }
+  function nameOf(a) { var x = S.apts.get(a.n); return (x && x.name) || ''; }
+  function feeOf(a) {
+    var st = statusOf(a);
+    if (st === 'exempt') return 0;
+    if (st === 'unocc') return +S.set.rateUnocc || 0;
+    return a.floor <= 1 ? (+S.set.rateLow || 0) : (+S.set.rateHigh || 0);
+  }
+  function paidOf(a, m) { var p = S.payments.get(a.n + '_' + m); return p ? (+p.amount || 0) : 0; }
+  function info(a, m) {
+    var f = feeOf(a), p = paidOf(a, m), key, label;
+    if (f === 0) { key = 'exempt'; label = 'معفاة'; }
+    else if (p >= f) { key = 'paid'; label = 'مسدد'; }
+    else if (p > 0) { key = 'partial'; label = 'جزئي'; }
+    else if (m < S.set.start) { key = 'na'; label = 'قبل البدء'; }
+    else if (m > TODAY_YM) { key = 'future'; label = 'لم يحن'; }
+    else { key = 'unpaid'; label = 'لم يسدد'; }
+    return { key: key, label: label, fee: f, paid: p, rem: Math.max(0, f - p) };
+  }
+  function arrearsUpTo(a, lastMonth) {
+    var f = feeOf(a); if (f === 0) return 0;
+    var t = 0, m = S.set.start, guard = 0;
+    while (m <= lastMonth && guard++ < 240) { t += Math.max(0, f - paidOf(a, m)); m = addM(m, 1); }
+    return t;
+  }
+  function expMonth(e) { return String(e.date || '').slice(0, 7); }
+  function sumPayments(m) { var t = 0; S.payments.forEach(function (p) { if (m == null || p.month === m) t += (+p.amount || 0); }); return t; }
+  function sumExpenses(m) { var t = 0; S.expenses.forEach(function (e) { if (m == null || expMonth(e) === m) t += (+e.amount || 0); }); return t; }
+  function dueOf(m) { if (m < S.set.start) return 0; var t = 0; APTS.forEach(function (a) { t += feeOf(a); }); return t; }
+  function cash() { return (+S.set.opening || 0) + sumPayments(null) - sumExpenses(null); }
+
+  /* ---------- rendering ---------- */
+  var $ = function (s) { return document.querySelector(s); };
+
+  function renderTop() {
+    $('#monthLbl').textContent = mLabel(S.month);
+    $('#todayBtn').hidden = S.month === TODAY_YM;
+    $('#subtitle').textContent = (S.set.building ? S.set.building + ' · ' : '') + '٢٨ شقة · الدور الأرضي و٦ أدوار';
+    TABS.forEach(function (t) {
+      var b = document.querySelector('[data-tab="' + t + '"]');
+      b.setAttribute('aria-selected', t === S.tab ? 'true' : 'false');
+      $('#v-' + t).hidden = t !== S.tab;
+    });
+    $('#addExpBtn').hidden = !S.canEdit;
+    $('#expScope').value = S.expScope;
+  }
+
+  function renderNotice() {
+    var el = $('#notice'), msg = '', cls = 'notice';
+    if (S.noDb) msg = 'تعذر الوصول إلى البيانات المحفوظة. افتح الصفحة بعد تسجيل الدخول إلى حسابك.';
+    else if (!S.ready && S.slow) msg = 'جارٍ تحميل البيانات. إذا طال الانتظار فقد يكون الاتصال ضعيفاً.';
+    else if (S.ready && !S.canEdit) { msg = 'عرض فقط: تسجيل التحصيل والمصروفات متاح لصاحب الصفحة.'; cls = 'notice info'; }
+    el.className = cls; el.textContent = msg; el.hidden = !msg;
+  }
+
+  function renderTiles() {
+    var m = S.month, due = dueOf(m), got = sumPayments(m), exp = sumExpenses(m);
+    var arrTotal = 0, arrCount = 0, next = addM(m, 0);
+    APTS.forEach(function (a) { var x = arrearsUpTo(a, next); if (x > 0) { arrTotal += x; arrCount++; } });
+    var pct = due > 0 ? Math.min(100, Math.round(got / due * 100)) : 0;
+    var h = '';
+    h += '<div class="tile main"><div class="k">رصيد الصندوق الآن</div><div class="v">' + fmt(cash()) + '<small>جنيه</small></div><div class="s">بعد كل التحصيل والمصروفات</div></div>';
+    h += '<div class="tile"><div class="k">المحصّل في ' + esc(mLabel(m)) + '</div><div class="v">' + fmt(got) + '<small>جنيه</small></div><div class="s">من ' + fmt(due) + ' جنيه مستحقة</div><div class="bar" role="img" aria-label="نسبة التحصيل ' + pct + '٪"><i style="width:' + pct + '%"></i></div></div>';
+    h += '<div class="tile"><div class="k">مصروفات ' + esc(mLabel(m)) + '</div><div class="v">' + fmt(exp) + '<small>جنيه</small></div><div class="s">صافي الشهر ' + fmt(got - exp) + ' جنيه</div></div>';
+    h += '<div class="tile ' + (arrTotal > 0 ? 't-bad' : '') + '"><div class="k">متأخرات حتى نهاية الشهر</div><div class="v">' + fmt(arrTotal) + '<small>جنيه</small></div><div class="s">' + (arrCount ? 'على ' + num(arrCount) + ' شقة' : 'لا توجد متأخرات') + '</div></div>';
+    $('#tiles').innerHTML = h;
+  }
+
+  function renderChips() {
+    var items = [['all', 'الكل'], ['unpaid', 'لم يسدد'], ['paid', 'مسدد'], ['unocc', 'غير مقيمة'], ['exempt', 'معفاة']];
+    $('#chips').innerHTML = items.map(function (x) {
+      return '<button class="chip" data-act="filter" data-f="' + x[0] + '" aria-pressed="' + (S.filter === x[0]) + '">' + x[1] + '</button>';
+    }).join('');
+  }
+
+  function renderApts() {
+    var m = S.month, q = digits(S.q).trim().toLowerCase();
+    var cols = S.canEdit ? 7 : 6;
+    var h = '<table class="grid"><thead><tr><th>الشقة</th><th>الساكن</th><th class="c">الاشتراك</th><th class="c">المدفوع</th><th>الحالة</th><th class="c">متأخر سابق</th>' + (S.canEdit ? '<th></th>' : '') + '</tr></thead><tbody>';
+    var tFee = 0, tPaid = 0, tArr = 0, tPaidCount = 0, tCount = 0, shown = 0;
+    for (var fl = 0; fl <= 6; fl++) {
+      var fa = APTS.filter(function (a) { return a.floor === fl; });
+      var fPaidCount = 0, fCount = 0, fGot = 0;
+      fa.forEach(function (a) { var i = info(a, m); if (i.fee > 0) { fCount++; if (i.key === 'paid') fPaidCount++; } fGot += i.paid; tFee += i.fee; tPaid += i.paid; tArr += arrearsUpTo(a, addM(m, -1)); if (i.fee > 0) { tCount++; if (i.key === 'paid') tPaidCount++; } });
+      var rows = fa.filter(function (a) {
+        var i = info(a, m), st = statusOf(a);
+        if (S.filter === 'unpaid' && !(i.key === 'unpaid' || i.key === 'partial')) return false;
+        if (S.filter === 'paid' && i.key !== 'paid') return false;
+        if (S.filter === 'unocc' && st !== 'unocc') return false;
+        if (S.filter === 'exempt' && st !== 'exempt') return false;
+        if (q && a.n.indexOf(q) < 0 && nameOf(a).toLowerCase().indexOf(q) < 0) return false;
+        return true;
+      });
+      if (!rows.length) continue;
+      shown += rows.length;
+      h += '<tr class="floor"><th colspan="' + cols + '">' + FLOORS[fl] + '<span>مسدد ' + num(fPaidCount) + ' من ' + num(fCount) + ' · محصّل ' + fmt(fGot) + ' جنيه</span></th></tr>';
+      rows.forEach(function (a) {
+        var i = info(a, m), st = statusOf(a), nm = nameOf(a), arr = arrearsUpTo(a, addM(m, -1));
+        h += '<tr><td class="aptc"><b>' + num(a.n) + '</b>' + (st !== 'resident' ? '<span class="tag ' + st + '">' + STAT[st] + '</span>' : '') + '</td>';
+        h += '<td class="namec">' + (nm ? esc(nm) : '<span class="dim">—</span>') + '</td>';
+        h += '<td class="c">' + (i.fee ? fmt(i.fee) : '<span class="dim">—</span>') + '</td>';
+        h += '<td class="c">' + (i.paid ? fmt(i.paid) : '<span class="dim">—</span>') + '</td>';
+        h += '<td><span class="pill ' + i.key + '">' + i.label + '</span>' + ((i.key === 'partial' || i.key === 'unpaid') ? '<span class="rem">متبقي ' + fmt(i.rem) + '</span>' : '') + '</td>';
+        h += '<td class="c">' + (arr > 0 ? '<span class="arr">' + fmt(arr) + '</span>' : '<span class="dim">—</span>') + '</td>';
+        if (S.canEdit) {
+          h += '<td class="acts">' + (i.fee > 0 ? '<button class="btn sm ' + (i.paid ? '' : 'primary') + '" data-act="pay" data-apt="' + a.n + '" data-m="' + m + '">' + (i.paid ? 'تعديل' : 'تسجيل دفع') + '</button>' : '') +
+            '<button class="btn sm" data-act="editapt" data-apt="' + a.n + '" aria-label="تعديل بيانات الشقة ' + num(a.n) + '">✎</button></td>';
+        }
+        h += '</tr>';
+      });
+    }
+    if (!shown) { $('#aptsBox').innerHTML = '<div class="empty">لا توجد شقق مطابقة.</div>'; return; }
+    h += '</tbody>';
+    if (S.filter === 'all' && !q) {
+      h += '<tfoot><tr><td colspan="2">الإجمالي</td><td class="c">' + fmt(tFee) + '</td><td class="c">' + fmt(tPaid) + '</td><td>' + num(tPaidCount) + ' من ' + num(tCount) + ' مسدد</td><td class="c">' + fmt(tArr) + '</td>' + (S.canEdit ? '<td></td>' : '') + '</tr></tfoot>';
+    }
+    h += '</table>';
+    $('#aptsBox').innerHTML = h;
+  }
+
+  function renderYear() {
+    var y = +S.month.slice(0, 4);
+    $('#yearLbl').textContent = NG.format(y);
+    var h = '<table class="grid ymatrix"><thead><tr><th>الشقة</th>';
+    for (var k = 0; k < 12; k++) h += '<th class="m">' + MSHORT[k] + '</th>';
+    h += '<th class="c">إجمالي المدفوع</th></tr></thead><tbody>';
+    var colTot = []; for (k = 0; k < 12; k++) colTot.push(0);
+    APTS.forEach(function (a) {
+      var nm = nameOf(a), st = statusOf(a), rowTot = 0;
+      h += '<tr><td class="aptc"><b>' + num(a.n) + '</b>' + (st !== 'resident' ? '<span class="tag ' + st + '">' + STAT[st] + '</span>' : '') + '</td>';
+      for (var k2 = 0; k2 < 12; k2++) {
+        var m = y + '-' + String(k2 + 1).padStart(2, '0'), i = info(a, m), sym, cls, tip;
+        rowTot += i.paid; colTot[k2] += i.paid;
+        if (i.key === 'exempt') { sym = '–'; cls = ''; }
+        else if (i.key === 'paid') { sym = '✓'; cls = 'paid'; }
+        else if (i.key === 'partial') { sym = '½'; cls = 'partial'; }
+        else if (i.key === 'unpaid') { sym = '✕'; cls = 'unpaid'; }
+        else { sym = '·'; cls = 'dot'; }
+        tip = 'شقة ' + num(a.n) + ' — ' + MONTHS[k2] + ': ' + i.label + (i.paid ? ' (' + fmt(i.paid) + ')' : '');
+        h += '<td class="c">' + (S.canEdit && i.fee > 0
+          ? '<button class="cell ' + cls + '" data-act="pay" data-apt="' + a.n + '" data-m="' + m + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + sym + '</button>'
+          : '<span class="cell ' + cls + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + sym + '</span>') + '</td>';
+      }
+      h += '<td class="c"><b>' + (rowTot ? fmt(rowTot) : '—') + '</b></td></tr>';
+    });
+    h += '</tbody><tfoot><tr><td>المحصّل</td>';
+    colTot.forEach(function (t) { h += '<td class="c">' + (t ? fmt(t) : '—') + '</td>'; });
+    var all = colTot.reduce(function (s, x) { return s + x; }, 0);
+    h += '<td class="c">' + fmt(all) + '</td></tr></tfoot></table>';
+    $('#yearBox').innerHTML = h;
+  }
+
+  function renderExpenses() {
+    var list = S.expenses.filter(function (e) { return S.expScope === 'all' || expMonth(e) === S.month; })
+      .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    if (!list.length) {
+      $('#expBox').innerHTML = '<div class="empty">' + (S.expScope === 'all' ? 'لم يتم تسجيل أي مصروفات بعد.' : 'لا توجد مصروفات في ' + esc(mLabel(S.month)) + '.') + (S.canEdit ? '<br>اضغط «تسجيل مصروف» لإضافة أول بند.' : '') + '</div>';
+      return;
+    }
+    var tot = 0;
+    var h = '<table class="grid" style="min-width:560px"><thead><tr><th>التاريخ</th><th>البند</th><th>التصنيف</th><th class="c">المبلغ (جنيه)</th>' + (S.canEdit ? '<th></th>' : '') + '</tr></thead><tbody>';
+    list.forEach(function (e) {
+      tot += (+e.amount || 0);
+      h += '<tr><td>' + esc(dLabel(e.date)) + '</td><td>' + esc(e.title) + (e.note ? '<span class="rem">' + esc(e.note) + '</span>' : '') + '</td><td><span class="tag">' + esc(e.category || 'أخرى') + '</span></td><td class="c">' + fmt(e.amount) + '</td>' +
+        (S.canEdit ? '<td class="acts"><button class="btn sm" data-act="editexp" data-id="' + esc(e.id) + '">تعديل</button></td>' : '') + '</tr>';
+    });
+    h += '</tbody><tfoot><tr><td colspan="3">الإجمالي (' + num(list.length) + ' بند)</td><td class="c">' + fmt(tot) + '</td>' + (S.canEdit ? '<td></td>' : '') + '</tr></tfoot></table>';
+    $('#expBox').innerHTML = h;
+  }
+
+  function renderSummary() {
+    var lo = S.set.start, hi = TODAY_YM;
+    S.payments.forEach(function (p) { if (p.month && p.month < lo) lo = p.month; if (p.month && p.month > hi) hi = p.month; });
+    S.expenses.forEach(function (e) { var m = expMonth(e); if (m && m < lo) lo = m; if (m && m > hi) hi = m; });
+    var rows = [], bal = +S.set.opening || 0, m = lo, guard = 0;
+    while (m <= hi && guard++ < 240) {
+      var due = dueOf(m), got = sumPayments(m), ex = sumExpenses(m);
+      bal += got - ex;
+      rows.push({ m: m, due: due, got: got, ex: ex, net: got - ex, bal: bal });
+      m = addM(m, 1);
+    }
+    rows.reverse();
+    var h = '<table class="grid" style="min-width:620px"><thead><tr><th>الشهر</th><th class="c">المستحق</th><th class="c">المحصّل</th><th class="c">المصروفات</th><th class="c">صافي الشهر</th><th class="c">رصيد الصندوق</th></tr></thead><tbody>';
+    rows.forEach(function (r) {
+      h += '<tr><td><button class="linkbtn" data-act="gomonth" data-m="' + r.m + '">' + esc(mLabel(r.m)) + '</button></td><td class="c">' + fmt(r.due) + '</td><td class="c">' + fmt(r.got) + '</td><td class="c">' + fmt(r.ex) + '</td><td class="c' + (r.net < 0 ? ' arr' : '') + '">' + fmt(r.net) + '</td><td class="c"><b>' + fmt(r.bal) + '</b></td></tr>';
+    });
+    h += '</tbody><tfoot><tr><td>رصيد أول المدة</td><td colspan="4"></td><td class="c">' + fmt(S.set.opening) + '</td></tr></tfoot></table>';
+    $('#sumBox').innerHTML = h;
+  }
+
+  function renderSetup() {
+    var box = $('#setBox');
+    if (box.contains(document.activeElement) && document.activeElement !== box) return;
+    var d = S.canEdit ? '' : ' disabled';
+    var h = '<h2 class="sec">إعدادات الحساب</h2><form id="setForm" class="formgrid">' +
+      '<div class="field"><label for="s-building">اسم العمارة أو عنوانها</label><input id="s-building" value="' + esc(S.set.building) + '"' + d + ' placeholder="مثال: عمارة ٧ شارع النصر"></div>' +
+      '<div class="field"><label for="s-opening">رصيد أول المدة (جنيه)</label><input id="s-opening" inputmode="decimal" value="' + esc(S.set.opening) + '"' + d + '><span class="hint">المبلغ الموجود في الصندوق قبل بدء التسجيل هنا.</span></div>' +
+      '<div class="field"><label for="s-start">أول شهر للتحصيل</label><input id="s-start" type="month" value="' + esc(S.set.start) + '"' + d + '><span class="hint">المتأخرات تُحسب من هذا الشهر.</span></div>' +
+      '<div class="field"><label for="s-low">الأرضي والأول (جنيه شهرياً)</label><input id="s-low" inputmode="decimal" value="' + esc(S.set.rateLow) + '"' + d + '></div>' +
+      '<div class="field"><label for="s-high">من الثاني إلى السادس (جنيه شهرياً)</label><input id="s-high" inputmode="decimal" value="' + esc(S.set.rateHigh) + '"' + d + '></div>' +
+      '<div class="field"><label for="s-unocc">الشقق غير المقيمة (جنيه شهرياً)</label><input id="s-unocc" inputmode="decimal" value="' + esc(S.set.rateUnocc) + '"' + d + '></div>' +
+      '</form>';
+    var lists = { unocc: [], exempt: [] };
+    APTS.forEach(function (a) { var st = statusOf(a); if (lists[st]) lists[st].push(num(a.n)); });
+    h += '<ul class="rates"><li>غير مقيمة: ' + (lists.unocc.join('، ') || 'لا يوجد') + '</li><li>معفاة: ' + (lists.exempt.join('، ') || 'لا يوجد') + '</li></ul>';
+    h += '<p class="dim" style="font-size:.86rem;margin:10px 0 0">لتغيير حالة شقة (مقيمة، غير مقيمة، معفاة) أو إضافة اسم الساكن: من صفحة «الشقق» اضغط ✎ بجانب الشقة. تغيير المبالغ هنا يسري على كل الشهور.</p>';
+    if (S.canEdit) h += '<div class="row" style="display:flex;gap:10px;align-items:center;margin-top:16px"><button class="btn primary" data-act="saveset" id="saveSetBtn">حفظ الإعدادات</button><span id="setMsg" class="dim"></span></div>';
+    box.innerHTML = h;
+  }
+
+  function render() {
+    renderTop(); renderNotice(); renderTiles();
+    if (S.tab === 'apts') renderApts();
+    if (S.tab === 'year') renderYear();
+    if (S.tab === 'expenses') renderExpenses();
+    if (S.tab === 'summary') renderSummary();
+    if (S.tab === 'setup') renderSetup();
+  }
+
+  /* ---------- modal ---------- */
+  var modalOpen = false;
+  function closeModal() { $('#modalRoot').innerHTML = ''; modalOpen = false; }
+  function openModal(html) {
+    $('#modalRoot').innerHTML = '<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mt" dir="rtl" lang="ar">' + html + '</div></div>';
+    modalOpen = true;
+    var first = $('#modalRoot input:not([disabled]), #modalRoot select');
+    if (first) first.focus();
+  }
+  function errMsg(e) {
+    var c = e && e.code;
+    if (c === 'quota_exceeded') return 'امتلأت مساحة التخزين، لا يمكن إضافة المزيد.';
+    if (c === 'invalid_argument' || c === 'not_granted' || c === 'revoked') return 'لا تملك صلاحية الحفظ. الحفظ متاح لصاحب الصفحة فقط.';
+    if (c === 'unavailable' || c === 'resource_exhausted') return 'تعذر الاتصال الآن. حاول مرة أخرى بعد قليل.';
+    return 'تعذر الحفظ. حاول مرة أخرى.';
+  }
+  function setBusy(btn, busy) { if (btn) { btn.disabled = busy; } }
+  function showErr(msg) { var e = $('#merr'); if (e) e.textContent = msg || ''; }
+
+  function payModal(n, m) {
+    var a = APTS.find(function (x) { return x.n === n; }); if (!a) return;
+    var fee = feeOf(a), ex = S.payments.get(n + '_' + m), st = statusOf(a);
+    var h = '<h3 id="mt">تسجيل صيانة — شقة ' + num(n) + '</h3><p class="sub">' + esc(mLabel(m)) + ' · ' + STAT[st] + ' · الاشتراك ' + fmt(fee) + ' جنيه' + (nameOf(a) ? ' · ' + esc(nameOf(a)) : '') + '</p>';
+    h += '<form id="payForm" class="formgrid">';
+    h += '<div class="field"><label for="p-amt">المبلغ المدفوع (جنيه)</label><input id="p-amt" inputmode="decimal" value="' + (ex ? esc(ex.amount) : esc(fee)) + '" required></div>';
+    h += '<div class="field"><label for="p-date">تاريخ الدفع</label><input id="p-date" type="date" value="' + esc(ex && ex.date ? ex.date : isoToday()) + '" required></div>';
+    if (!ex) h += '<div class="field full"><label for="p-n">عدد الشهور</label><select id="p-n">' + [1,2,3,4,5,6,12].map(function (k) { return '<option value="' + k + '">' + (k === 1 ? 'هذا الشهر فقط' : 'دفعة مقدمة لـ ' + num(k) + ' شهور بدءاً من هذا الشهر') + '</option>'; }).join('') + '</select><span class="hint" id="p-nh"></span></div>';
+    h += '<div class="field full"><label for="p-note">ملاحظة (اختياري)</label><input id="p-note" value="' + esc(ex ? ex.note : '') + '" placeholder="مثال: دفع نقداً لدى الجار"></div>';
+    h += '</form><p class="err" id="merr" role="alert"></p>';
+    h += '<div class="row"><button class="btn primary" data-act="savepay" data-apt="' + n + '" data-m="' + m + '">حفظ</button><button class="btn" data-act="close">إلغاء</button><span class="sp"></span>' + (ex ? '<button class="btn danger" data-act="delpay" data-apt="' + n + '" data-m="' + m + '">حذف الدفعة</button>' : '') + '</div>';
+    openModal(h);
+    var sel = $('#p-n');
+    if (sel) sel.addEventListener('change', function () {
+      var k = +sel.value, amt = $('#p-amt');
+      amt.disabled = k > 1;
+      amt.value = k > 1 ? fee * k : fee;
+      $('#p-nh').textContent = k > 1 ? 'يُسجَّل اشتراك كامل (' + fmt(fee) + ' جنيه) لكل شهر من ' + mLabel(m) + ' إلى ' + mLabel(addM(m, k - 1)) + '.' : '';
+    });
+  }
+
+  function aptModal(n) {
+    var a = APTS.find(function (x) { return x.n === n; }); if (!a) return;
+    var h = '<h3 id="mt">بيانات شقة ' + num(n) + '</h3><p class="sub">' + FLOORS[a.floor] + '</p><form id="aptForm" class="formgrid">';
+    h += '<div class="field full"><label for="a-name">اسم الساكن أو المالك</label><input id="a-name" value="' + esc(nameOf(a)) + '" maxlength="60"></div>';
+    h += '<div class="field full"><label for="a-st">حالة الشقة</label><select id="a-st">' + ['resident', 'unocc', 'exempt'].map(function (k) { return '<option value="' + k + '"' + (statusOf(a) === k ? ' selected' : '') + '>' + STAT[k] + '</option>'; }).join('') + '</select><span class="hint">غير المقيمة تدفع اشتراكاً مخفضاً، والمعفاة لا تدفع.</span></div>';
+    h += '</form><p class="err" id="merr" role="alert"></p><div class="row"><button class="btn primary" data-act="saveapt" data-apt="' + n + '">حفظ</button><button class="btn" data-act="close">إلغاء</button></div>';
+    openModal(h);
+  }
+
+  function expModal(id) {
+    var e = id ? S.expenses.find(function (x) { return x.id === id; }) : null;
+    var defDate = S.month === TODAY_YM ? isoToday() : S.month + '-01';
+    var h = '<h3 id="mt">' + (e ? 'تعديل مصروف' : 'تسجيل مصروف') + '</h3><p class="sub">يُخصم المبلغ من رصيد الصندوق</p><form id="expForm" class="formgrid">';
+    h += '<div class="field full"><label for="e-title">البند</label><input id="e-title" value="' + esc(e ? e.title : '') + '" maxlength="80" required placeholder="مثال: فاتورة كهرباء السلم"></div>';
+    h += '<div class="field"><label for="e-amt">المبلغ (جنيه)</label><input id="e-amt" inputmode="decimal" value="' + esc(e ? e.amount : '') + '" required></div>';
+    h += '<div class="field"><label for="e-date">التاريخ</label><input id="e-date" type="date" value="' + esc(e ? e.date : defDate) + '" required></div>';
+    h += '<div class="field full"><label for="e-cat">التصنيف</label><select id="e-cat">' + CATS.map(function (c) { return '<option' + ((e ? e.category : '') === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>';
+    h += '<div class="field full"><label for="e-note">ملاحظة (اختياري)</label><input id="e-note" value="' + esc(e ? e.note : '') + '" maxlength="120"></div>';
+    h += '</form><p class="err" id="merr" role="alert"></p><div class="row"><button class="btn primary" data-act="saveexp" data-id="' + esc(id || '') + '">حفظ</button><button class="btn" data-act="close">إلغاء</button><span class="sp"></span>' + (e ? '<button class="btn danger" data-act="delexp" data-id="' + esc(id) + '">حذف</button>' : '') + '</div>';
+    openModal(h);
+  }
+
+  /* ---------- actions ---------- */
+  function needDb() { if (!S.db) { showErr('لا يمكن الحفظ الآن لأن البيانات غير متصلة.'); return false; } return true; }
+
+  async function savePay(btn, n, m) {
+    if (!needDb()) return;
+    var a = APTS.find(function (x) { return x.n === n; }), fee = feeOf(a);
+    var sel = $('#p-n'), cnt = sel ? +sel.value : 1;
+    var amt = toNum($('#p-amt').value), date = $('#p-date').value, note = $('#p-note').value.trim();
+    if (!date) return showErr('اختر تاريخ الدفع.');
+    if (cnt === 1 && !(amt > 0)) return showErr('اكتب مبلغاً صحيحاً أكبر من صفر.');
+    setBusy(btn, true); showErr('');
+    try {
+      if (cnt > 1) {
+        for (var k = 0; k < cnt; k++) {
+          var mk = addM(m, k), cur = S.payments.get(n + '_' + mk);
+          if (cur && (+cur.amount || 0) >= fee) continue;
+          await S.db.doc('payments/' + n + '_' + mk).set({ apt: n, month: mk, amount: fee, date: date, note: note || 'دفعة مقدمة' });
+        }
+      } else {
+        await S.db.doc('payments/' + n + '_' + m).set({ apt: n, month: m, amount: amt, date: date, note: note });
+      }
+      closeModal();
+    } catch (e) { showErr(errMsg(e)); setBusy(btn, false); }
+  }
+  async function delPay(btn, n, m) {
+    if (!needDb()) return;
+    if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'اضغط مرة أخرى للتأكيد'; return; }
+    setBusy(btn, true);
+    try { await S.db.doc('payments/' + n + '_' + m).delete(); closeModal(); } catch (e) { showErr(errMsg(e)); setBusy(btn, false); }
+  }
+  async function saveApt(btn, n) {
+    if (!needDb()) return;
+    setBusy(btn, true); showErr('');
+    try { await S.db.doc('apts/' + n).set({ name: $('#a-name').value.trim(), status: $('#a-st').value }); closeModal(); }
+    catch (e) { showErr(errMsg(e)); setBusy(btn, false); }
+  }
+  async function saveExp(btn, id) {
+    if (!needDb()) return;
+    var title = $('#e-title').value.trim(), amt = toNum($('#e-amt').value), date = $('#e-date').value;
+    if (!title) return showErr('اكتب اسم البند.');
+    if (!(amt > 0)) return showErr('اكتب مبلغاً صحيحاً أكبر من صفر.');
+    if (!date) return showErr('اختر التاريخ.');
+    var body = { title: title, amount: amt, date: date, category: $('#e-cat').value, note: $('#e-note').value.trim() };
+    setBusy(btn, true); showErr('');
+    try {
+      if (id) await S.db.doc('expenses/' + id).set(body); else await S.db.collection('expenses').add(body);
+      closeModal();
+    } catch (e) { showErr(errMsg(e)); setBusy(btn, false); }
+  }
+  async function delExp(btn, id) {
+    if (!needDb()) return;
+    if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'اضغط مرة أخرى للتأكيد'; return; }
+    setBusy(btn, true);
+    try { await S.db.doc('expenses/' + id).delete(); closeModal(); } catch (e) { showErr(errMsg(e)); setBusy(btn, false); }
+  }
+  async function saveSet(btn) {
+    var msg = $('#setMsg');
+    function say(t) { msg.textContent = t; }
+    if (!S.db) return say('لا يمكن الحفظ الآن لأن البيانات غير متصلة.');
+    var o = toNum($('#s-opening').value), lo = toNum($('#s-low').value), hi = toNum($('#s-high').value), un = toNum($('#s-unocc').value), st = $('#s-start').value;
+    if (isNaN(o) || isNaN(lo) || isNaN(hi) || isNaN(un) || lo < 0 || hi < 0 || un < 0) return say('تأكد أن كل المبالغ أرقام صحيحة.');
+    if (!/^\d{4}-\d{2}$/.test(st)) return say('اختر شهر بداية صحيحاً.');
+    setBusy(btn, true); say('');
+    try {
+      await S.db.doc('settings/main').set({ opening: o, start: st, rateLow: lo, rateHigh: hi, rateUnocc: un, building: $('#s-building').value.trim() });
+      say('تم الحفظ.');
+    } catch (e) { say(errMsg(e)); }
+    setBusy(btn, false);
+  }
+
+  /* ---------- events ---------- */
+  function setTab(t) {
+    if (TABS.indexOf(t) < 0) t = 'apts';
+    S.tab = t; render();
+  }
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-act],[data-tab]'); if (!el) return;
+    if (el.dataset.tab) { if (location.hash.slice(1) !== el.dataset.tab) location.hash = el.dataset.tab; else setTab(el.dataset.tab); return; }
+    var act = el.dataset.act;
+    if (act === 'overlay') { if (ev.target === el) closeModal(); return; }
+    switch (act) {
+      case 'prev': S.month = addM(S.month, -1); render(); break;
+      case 'next': S.month = addM(S.month, 1); render(); break;
+      case 'today': S.month = TODAY_YM; render(); break;
+      case 'yprev': S.month = addM(S.month, -12); render(); break;
+      case 'ynext': S.month = addM(S.month, 12); render(); break;
+      case 'gomonth': S.month = el.dataset.m; location.hash = 'apts'; break;
+      case 'filter': S.filter = el.dataset.f; renderChips(); renderApts(); break;
+      case 'pay': if (S.canEdit) payModal(el.dataset.apt, el.dataset.m); break;
+      case 'editapt': if (S.canEdit) aptModal(el.dataset.apt); break;
+      case 'addexp': if (S.canEdit) expModal(null); break;
+      case 'editexp': if (S.canEdit) expModal(el.dataset.id); break;
+      case 'close': closeModal(); break;
+      case 'savepay': savePay(el, el.dataset.apt, el.dataset.m); break;
+      case 'delpay': delPay(el, el.dataset.apt, el.dataset.m); break;
+      case 'saveapt': saveApt(el, el.dataset.apt); break;
+      case 'saveexp': saveExp(el, el.dataset.id || null); break;
+      case 'delexp': delExp(el, el.dataset.id); break;
+      case 'saveset': saveSet(el); break;
+    }
+  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && modalOpen) closeModal(); });
+  document.addEventListener('submit', function (ev) { ev.preventDefault(); });
+  $('#q').addEventListener('input', function (e) { S.q = e.target.value; renderApts(); });
+  $('#expScope').addEventListener('change', function (e) { S.expScope = e.target.value; renderExpenses(); });
+  window.addEventListener('hashchange', function () { setTab(location.hash.slice(1)); });
+
+  /* ---------- data ---------- */
+  async function boot() {
+    renderChips();
+    var h0 = location.hash.slice(1); if (TABS.indexOf(h0) >= 0) S.tab = h0;
+    render();
+    var timer = setTimeout(function () { S.slow = true; renderNotice(); }, 10000);
+    var db = null, user = null;
+    try {
+      if (window.claude && window.claude.use) {
+        db = await window.claude.use('db');
+        user = await window.claude.use('user');
+      }
+    } catch (e) { db = null; }
+    if (!db) { clearTimeout(timer); S.noDb = true; render(); return; }
+    S.db = db;
+    try { S.canEdit = !!(user && await user.canEdit()); } catch (e) { S.canEdit = false; }
+    function onFirst(snap) { if (!snap.metadata.fromCache) { S.ready = true; clearTimeout(timer); } }
+    function onErr() { S.slow = true; renderNotice(); }
+    db.collection('payments').onSnapshot(function (s) {
+      var m = new Map(); s.docs.forEach(function (d) { m.set(d.id, d.data()); });
+      S.payments = m; onFirst(s); render();
+    }, onErr);
+    db.collection('expenses').onSnapshot(function (s) {
+      S.expenses = s.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; }); onFirst(s); render();
+    }, onErr);
+    db.collection('apts').onSnapshot(function (s) {
+      var m = new Map(); s.docs.forEach(function (d) { m.set(d.id, d.data()); });
+      S.apts = m; onFirst(s); render();
+    }, onErr);
+    db.doc('settings/main').onSnapshot(function (s) {
+      S.set = Object.assign({}, DEF, s.exists ? s.data() : {}); onFirst(s); render();
+    }, onErr);
+    render();
+  }
+  boot();
+})();
+</script>
+
+</body></html>
